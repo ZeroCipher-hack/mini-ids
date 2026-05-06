@@ -1,0 +1,6 @@
+.env
+scans.db
+venv/
+__pycache__/
+*.pyc
+*.pdf

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <title>IDS / SIEM Dashboard</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="10">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --green: #00ff41;
+            --red: #ff2244;
+            --yellow: #ffcc00;
+            --bg: #080c08;
+            --panel: #0a0f0a;
+            --border: #00ff4133;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: var(--bg);
+            color: #c8ffc8;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 20px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #4a8a4a;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            color: var(--green);
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .panel-header {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            color: var(--green);
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #1a2a1a;
+        }
+
+        th {
+            color: #4a8a4a;
+            font-size: 12px;
+        }
+
+        .ip-cell { color: var(--green); font-weight: bold; }
+        .count-cell { color: var(--yellow); }
+
+        .sev-low { color: #ffcc00; }
+        .sev-medium { color: #ff8800; }
+        .sev-high { color: #ff2244; font-weight: bold; }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <header>
+        <h2>⬡ IDS / SIEM MONITOR</h2>
+        <div>SYSTEM ONLINE</div>
+    </header>
+
+    <!-- STATS -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-label">Port Scan</div>
+            <div class="stat-value">{{ scans|length }}</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Brute Force</div>
+            <div class="stat-value">{{ bruteforce|length }}</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">ARP Spoof</div>
+            <div class="stat-value">{{ arp|length }}</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Total</div>
+            <div class="stat-value">{{ scans|length + bruteforce|length + arp|length }}</div>
+        </div>
+    </div>
+
+    <!-- TOP ATTACKERS -->
+    <div class="panel">
+        <div class="panel-header">🎯 TOP ATTACKERS</div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>IP</th>
+                <th>Hodisa</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for t in top %}
+            <tr>
+                <td class="ip-cell">{{ t[0] }}</td>
+                <td class="count-cell">{{ t[1] }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- PORT SCAN -->
+    <div class="panel">
+        <div class="panel-header">PORT SCAN</div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Time</th>
+                <th>IP</th>
+                <th>Ports</th>
+                <th>Severity</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for s in scans %}
+            <tr>
+                <td>{{ s[0] }}</td>
+                <td>{{ s[1] }}</td>
+                <td class="ip-cell">{{ s[2] }}</td>
+                <td>{{ s[3] }}</td>
+                <td class="sev-{{ s[5]|lower }}">{{ s[5] }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- BRUTE FORCE -->
+    <div class="panel">
+        <div class="panel-header">BRUTE FORCE</div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Time</th>
+                <th>IP</th>
+                <th>Attempts</th>
+                <th>Severity</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for b in bruteforce %}
+            <tr>
+                <td>{{ b[0] }}</td>
+                <td>{{ b[1] }}</td>
+                <td class="ip-cell">{{ b[2] }}</td>
+                <td class="count-cell">{{ b[3] }}</td>
+                <td class="sev-{{ b[4]|lower }}">{{ b[4] }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ARP SPOOF -->
+    <div class="panel">
+        <div class="panel-header">ARP SPOOF</div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Time</th>
+                <th>IP</th>
+                <th>Old MAC</th>
+                <th>New MAC</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for a in arp %}
+            <tr>
+                <td>{{ a[0] }}</td>
+                <td>{{ a[1] }}</td>
+                <td class="ip-cell">{{ a[2] }}</td>
+                <td>{{ a[3] }}</td>
+                <td class="sev-high">{{ a[4] }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+</body>
+</html>
